@@ -50,3 +50,6 @@ certificates
 # data
 H_CHARLS_D_Data.csv
 *.csv
+
+**/tmp
+*.local.md

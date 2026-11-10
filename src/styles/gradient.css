@@ -1,0 +1,57 @@
+.gradient {
+	background: linear-gradient(
+		to right,
+		#008baa,
+		#7e42a7,
+		#6600c5,
+		#6070fd,
+		#2a46ff,
+		#0099ff,
+		#008ead
+	);
+	background-size: 200%;
+	background-clip: text;
+	-webkit-background-clip: text;
+	-webkit-text-fill-color: transparent;
+	animation: animate-gradient 2.5s linear infinite;
+}
+
+@keyframes animate-gradient {
+	to {
+		background-position: 200%;
+	}
+}
+
+/* Animation */
+
+.bg-pink-blue-animated {
+	background: linear-gradient(
+		90deg,
+		rgba(238, 174, 202, 0.5),
+		rgba(148, 192, 233, 0.5)
+	);
+	background-size: 400% 400%;
+	animation: bg-pink-blue-animated 6s ease infinite;
+}
+.bg-pink-blue-animated:is([data-theme='dark'] *) {
+	background: linear-gradient(
+		90deg,
+		rgb(245, 211, 226),
+		rgb(249, 202, 223),
+		hsl(232deg, 97%, 85%),
+		rgb(185, 217, 247)
+	);
+	background-size: 400% 400%;
+	animation: bg-pink-blue-animated 6s ease infinite;
+}
+@keyframes bg-pink-blue-animated {
+	0% {
+		background-position: 0% 50%;
+	}
+	50% {
+		background-position: 100% 50%;
+	}
+	100% {
+		background-position: 0% 50%;
+	}
+}

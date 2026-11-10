@@ -40,9 +40,9 @@ UnderlineFilesEnabled=true
 
 **Ctrl+C 行为逻辑：**
 
-| 状态 | Ctrl+C 行为 |
-|------|------------|
-| 有选中文字 | 复制到剪贴板 |
+| 状态       | Ctrl+C 行为           |
+| ---------- | --------------------- |
+| 有选中文字 | 复制到剪贴板          |
 | 无选中文字 | 发送中断信号 (SIGINT) |
 
 ### 其他配置项
@@ -51,8 +51,9 @@ UnderlineFilesEnabled=true
 # 重新加载配置（需重启 Konsole）
 kquitapp6 konsole || killall konsole
 ```
+
 ```sh
-# 
+#
 kscreen-doctor --help
 kscreen-doctor -o
 kscreen-doctor --dpms show
@@ -75,5 +76,7 @@ systemctl --user restart plasma-kwin_wayland.service
 ## ini
 
 ### keyboard
+
 #### shortcutKey
+
 ##### navigation

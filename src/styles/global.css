@@ -4,41 +4,70 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 @import 'starlight-ui-tweaks/styles';
+@import './gradient.css';
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark, [data-theme='dark']) *);
 
 :root {
-	--ctp-lavender: hsl(232deg, 97%, 85%);
+	--radius: 0.625rem;
+}
+.light,
+[data-theme='light'] {
+	--ctp-lavender: hsl(232, 90%, 80%);
+	--ctp-text: hsl(234deg, 16%, 35%);
+	--ctp-overlay2: hsl(232deg, 10%, 53%);
+	--ctp-base: hsl(64, 53%, 94%);
+	--ctp-mantle: hsl(70, 53%, 93%);
+
 	--foreground: oklch(0.141 0.005 285.823);
 	--muted-foreground: oklch(0.552 0.016 285.938);
 	--muted: oklch(0.967 0.001 286.375);
 	--accent: oklch(0.967 0.001 286.375);
+	--background: var(--ctp-base);
 	--primary: var(--ctp-lavender);
-	--background: hsl(64, 53%, 94%);
+	--sl-color-bg-nav: var(--ctp-mantle);
+	--sl-color-black: var(--ctp-mantle);
+	--sl-color-gray-6: hsl(70, 27%, 96%);
+	--sl-color-text-accent: var(--ctp-lavender);
 }
 .dark,
 [data-theme='dark'] {
 	--ctp-lavender: hsl(232deg, 97%, 85%);
 	--ctp-text: hsl(226deg 64% 88%); /* text, card-foreground */
+	--ctp-overlay2: hsl(228deg, 20%, 65%);
 	--ctp-overlay1: hsl(230deg, 13%, 55%); /* muted-foreground */
 	--ctp-surface1: hsl(231deg, 16%, 34%); /* accent */
 	--ctp-surface0: hsl(237deg, 16%, 23%); /* secondary,popover,toast,muted */
 	--ctp-base: hsl(232deg, 23%, 18%); /* card,  bg */
+
 	--foreground: var(--ctp-text); /* ctp-text */
 	--muted-foreground: var(--ctp-overlay1); /* ctp-subtext0 */
 	--accent: var(--ctp-surface1);
 	--muted: var(--ctp-surface0); /* TODO: */
 	--background: var(--ctp-base);
 	--primary: var(--ctp-lavender);
+	--primary-foreground: var(--ctp-base);
 }
 @theme inline {
+	--color-ctp-overlay2: var(--ctp-overlay2);
+	--color-ctp-overlay1: var(--ctp-overlay1);
+	--color-ctp-surface1: var(--ctp-surface1);
 	--color-foreground: var(--foreground);
 	--color-muted-foreground: var(--muted-foreground);
 	--color-accent: var(--accent);
 	--color-muted: var(--muted);
 	--color-background: var(--background);
-
 	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+
+	--radius-xs: calc(var(--radius) * 0.4);
+	--radius-sm: calc(var(--radius) * 0.6);
+	--radius-md: calc(var(--radius) * 0.8);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) * 1.4);
+	--radius-2xl: calc(var(--radius) * 1.8);
+	--radius-3xl: calc(var(--radius) * 2.2);
+	--radius-4xl: calc(var(--radius) * 2.6);
 }
 
 /* .sl-markdown-content :is(img):not(:where(.not-content *)) {

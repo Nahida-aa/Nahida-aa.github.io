@@ -27,6 +27,7 @@
     "@tanstack/solid-store": "^0.11.0",
     "astro": "^6.1.9",
     "clsx": "^2.1.1",
+    "motion": "^12.40.0",
     "rehype-callouts": "^2.0.2",
     "rehype-mathjax": "^7.1.0",
     "rehype-mermaid": "^3.0.0",
@@ -41,11 +42,14 @@
     "starlight-ui-tweaks": "^0.2.2",
     "tailwind-merge": "^3.0.2",
     "tailwindcss": "^4.2.4",
+    "three": "^0.184.0",
+    "three-globe": "^2.45.2",
     "typescript": "^6.0.3"
   },
   "devDependencies": {
-    "@types/node": "^25.2.3",
     "@astrojs/check": "^0.9.8",
-    "@biomejs/biome": "2.4.13"
+    "@biomejs/biome": "2.4.13",
+    "@types/node": "^25.2.3",
+    "@types/three": "^0.184.1"
   }
 }

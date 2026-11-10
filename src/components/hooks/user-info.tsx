@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/solid-query';
-import { useSelector } from '@tanstack/solid-store';
 import { AppLayout } from '#/layouts/appLayout.tsx';
 import {
 	createHighPrecisionClock,

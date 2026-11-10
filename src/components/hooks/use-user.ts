@@ -1,6 +1,4 @@
 import { queryOptions, useQuery } from '@tanstack/solid-query';
-import { Store } from '@tanstack/solid-store';
-import { createStore } from '@tanstack/store';
 import {
 	createEffect,
 	createRenderEffect,

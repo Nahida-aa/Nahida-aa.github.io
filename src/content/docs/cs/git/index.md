@@ -26,4 +26,4 @@ nothing to commit, working tree clean
 > `is up to date` : 是最新的<br/>
 > `up to date` : 最新的<br/>
 > `with 'origin/main'` : 和 `origin/main` 一起<br/>
-> `is up to date with ...` : 
+> `is up to date with ...` :

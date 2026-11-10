@@ -15,20 +15,21 @@ export default defineConfig({
   integrations: [
     solidJs({ devtools: true }),
     starlight({
-      defaultLocale: 'root',
+      defaultLocale: 'zh-cn',
       locales: {
         'zh-cn': {
           label: '简体中文',
           lang: 'zh-CN',
         },
-        root: {
+        en: {
           label: 'English',
           lang: 'en',
         },
       },
       components: {
-        // Override the default `SocialIcons` component.
         PageFrame: './src/components/overrides/PageFrame.astro',
+        Hero: './src/components/overrides/Hero.astro',
+        ThemeSelect: './src/components/overrides/ThemeSelect.astro',
       },
       plugins: [
         starlightGitHubAlerts(),
@@ -74,11 +75,18 @@ export default defineConfig({
                   { label: 'Windows', link: 'cs/os/windows/' },
                 ],
               },
+              {
+                label: "Auto",
+                items: [
+                  'cs/auto/web-scraping'
+                ]
+              },
 
               {
                 label: 'Database',
                 items: [
-                  { label: 'SQL', link: 'cs/db/sql/' },
+                  'cs/db/sql',
+                  'cs/db/sql/joins'
                 ],
               },
             ]
@@ -110,7 +118,6 @@ export default defineConfig({
               },
               {
                 label: 'TanStack DB',
-
                 items: [
                   {
                     label: 'guides',
@@ -218,7 +225,7 @@ export default defineConfig({
       lastUpdated: true,
         head: [
     // Example: add Fathom analytics script tag.
-    {
+          {
       tag: 'script',
       attrs: {
         // <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6587057475152413"
