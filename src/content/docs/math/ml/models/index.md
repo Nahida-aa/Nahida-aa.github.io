@@ -1,6 +1,10 @@
 ---
 title: ml models
 ---
+## 语言模型
+### 从零训练语言模型
+[完整教程](./lm/readme.md)：从概率直觉、BPE 分词、Transformer/GPT 实现，到预训练、指令微调与解码评估，全部配可运行的 PyTorch 代码。
+
 ## 音频源分离
 ### Demucs
 https://github.com/adefossez/demucs

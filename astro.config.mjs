@@ -38,6 +38,7 @@ export default defineConfig({
             label: 'Math',
             link: '/math',
             items: [
+              { label: '从零训练语言模型', link: 'math/ml/models/lm/' },
               { label: 'calculus', link: 'math/calculus/' },
               { label: 'trigonometry', link: 'math/trigonometry/' },
               { label: 'number-theory', link: 'math/number-theory/' },
