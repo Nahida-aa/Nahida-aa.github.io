@@ -77,6 +77,9 @@ logits = np.array([2.0, 1.0, 0.1])
 print(cross_entropy(logits, 0))  # 0.4076
 ```
 
+> [!TIP]
+> 交叉熵不是凭空选的：它就是分类任务的**负对数似然**。从「概率视角」把 MSE 和交叉熵统一推出来的过程，见可选专题 [为什么是误差平方和](./deep-dives/01-sse-and-priors.md)。
+
 **困惑度（perplexity, PPL）** 是损失的指数：
 
 $$

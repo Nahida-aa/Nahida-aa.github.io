@@ -1,0 +1,260 @@
+---
+title: 专题 01 · 为什么是误差平方和：似然、噪声假设与正则项
+description: 从「真实值围绕预测值按概率分布散落」推导最小二乘，再用先验推导出 L1/L2 正则
+tags: [ML, deep-dive, probability]
+---
+
+# 专题 01 · 为什么是误差平方和：似然、噪声假设与正则项
+
+[← 返回专题索引](./index.md) · [返回教程总目录](../readme.md)
+
+> [!NOTE]
+> 适合在读完 [01b 前置基础](../01b-prerequisites.md) 的「损失函数」一节后选读。主线只需要知道「MSE 能衡量差距」；这里回答「凭什么是平方，而不是绝对值或四次方」。
+
+## 1. 直觉：真实值散落在预测值周围
+
+你心里的那个画面是对的，我们把它写精确一点：
+
+> 模型的预测 $\hat y = f_\theta(x)$ 是「最可能的值」；真实观测 $y$ 不会精确落在它上面，而是带着随机噪声 $\varepsilon$ 散落在附近：
+> $$y = f_\theta(x) + \varepsilon,\qquad \varepsilon \sim \mathcal{N}(0,\sigma^2)$$
+
+```mermaid
+flowchart LR
+    A["预测 ŷ = f(x)"] --> B["噪声 ε ~ 高斯"]
+    B --> C["真实值 y 落在 ŷ 附近"]
+    C --> D["调整 θ，让所有观测点处的概率密度最大"]
+```
+
+给定 $x$，观测到 $y$ 的概率密度是：
+
+$$
+p(y \mid x, \theta) = \mathcal{N}(y;\, f_\theta(x),\,\sigma^2)
+= \frac{1}{\sqrt{2\pi\sigma^2}}
+\exp\!\left(-\frac{(y-f_\theta(x))^2}{2\sigma^2}\right)
+$$
+
+指数里的 $(y-\hat y)^2$ 就是**误差平方**——它从「真实值离预测值有多远」自然冒出来了。
+
+## 2. 最大似然 → 最小二乘
+
+所有样本独立，整份数据的**似然**是概率的乘积：
+
+$$
+\mathcal{L}(\theta) = \prod_{i=1}^{n} p(y_i \mid x_i,\theta)
+$$
+
+取负对数（把乘积变求和、数值更稳）：
+
+$$
+-\log\mathcal{L}(\theta)
+= \frac{n}{2}\log(2\pi\sigma^2) + \frac{1}{2\sigma^2}\sum_{i=1}^{n}(y_i - f_\theta(x_i))^2
+$$
+
+第一项与 $\theta$ 无关。于是：
+
+$$
+\arg\max_\theta \mathcal{L}(\theta)
+= \arg\min_\theta \sum_{i=1}^{n}(y_i-\hat y_i)^2
+$$
+
+**最小二乘 = 高斯噪声假设下的最大似然估计（MLE）。** 你那句「让真实值落在预测值附近的概率更高」，形式化后就是最小化平方误差和。
+
+> [!IMPORTANT]
+> 严格说是「所有观测点的密度**乘积**最大」，不是「某一个点密度最高」。因为密度乘积里每一项都带 $\exp(-e_i^2/2\sigma^2)$，取负对数后就得到平方和。
+
+代码验证：高斯负对数似然与 SSE 的梯度只差一个正的常数因子 $1/(2\sigma^2)$，所以**优化方向完全一致**。
+
+```python
+import torch
+
+x = torch.tensor([1.0, 2.0, 3.0])
+y = torch.tensor([3.0, 5.0, 7.0])
+w = torch.tensor(0.5, requires_grad=True)
+b = torch.tensor(0.0, requires_grad=True)
+
+sigma2 = 1.0
+sse = ((w * x + b - y) ** 2).sum()
+nll = 0.5 / sigma2 * sse + len(x) * 0.5 * torch.log(torch.tensor(2 * torch.pi * sigma2))
+
+g_sse = torch.autograd.grad(sse, [w, b], retain_graph=True)
+g_nll = torch.autograd.grad(nll, [w, b])
+print(g_sse)
+print(g_nll)
+print("成比例:", all(torch.allclose(a, 2 * sigma2 * c) for a, c in zip(g_sse, g_nll)))
+```
+
+## 3. 换一种噪声假设，就换一种损失
+
+损失函数不是「好用就行」，它**声明了你相信误差服从什么分布**：
+
+| 噪声分布 | 负对数似然对应的损失 | 特性 |
+| --- | --- | --- |
+| 高斯 $\mathcal{N}(0,\sigma^2)$ | $\sum e^2$（MSE / L2） | 对大误差惩罚极重，异常值影响大 |
+| 拉普拉斯 $\text{Laplace}(0,s)$ | $\sum \lvert e\rvert$（MAE / L1） |  penalize 线性增长，抗异常值 |
+| Student-t（重尾） | 类 Huber / 鲁棒损失 | 大误差影响有界 |
+| 伯努利 / 类别分布 | **交叉熵** | Classification / 语言模型用的就是这个 |
+| 泊松 | Poisson NLL | 计数数据 |
+
+用一个带异常点的例子直观对比：MSE 会被那个离群点拽偏，MAE 基本无视它。
+
+```python
+import torch
+
+x = torch.linspace(0, 1, 10)
+y = 2 * x + 1
+y[7] += 20                      # 注入一个异常点
+
+def fit(loss_fn, steps=3000, lr=0.05):
+    w = torch.tensor(0.0, requires_grad=True)
+    b = torch.tensor(0.0, requires_grad=True)
+    opt = torch.optim.SGD([w, b], lr=lr)
+    for _ in range(steps):
+        loss = loss_fn(w * x + b)
+        opt.zero_grad(); loss.backward(); opt.step()
+    return round(w.item(), 2), round(b.item(), 2)
+
+print("真值           :", 2.0, 1.0)
+print("MSE(高斯假设) :", fit(lambda p: ((p - y) ** 2).mean()))
+print("MAE(拉普拉斯) :", fit(lambda p: (p - y).abs().mean()))
+```
+
+> [!TIP]
+> 所以「该用哪个损失」取决于数据里噪声的形状：误差大致钟形就用 MSE；标注里常有离群错误就用 MAE/Huber。这不是审美问题，是建模假设问题。
+
+## 4. 加入先验假设 → 正则项
+
+贝叶斯视角把参数也看成随机变量。我们要求的不是单一的最优 $\theta$，而是后验分布：
+
+$$
+p(\theta \mid D) \propto p(D \mid \theta)\,p(\theta)
+$$
+
+取负对数：**后验目标 = 负对数似然 + 负对数先验**
+
+$$
+-\log p(\theta\mid D)
+= \underbrace{\frac{1}{2\sigma^2}\sum_i (y_i-f_\theta(x_i))^2}_{\text{数据项}}
+\;+\;
+\underbrace{(-\log p(\theta))}_{\text{先验项}}
++ \text{const}
+$$
+
+### 高斯先验 → L2（权重衰减）
+
+设 $w_j \sim \mathcal{N}(0,\tau^2)$：
+
+$$
+-\log p(w) = \frac{1}{2\tau^2}\sum_j w_j^2 + \text{const}
+$$
+
+乘上 $2\sigma^2$ 消去公共系数，得到经典形式：
+
+$$
+\sum_i (y_i-\hat y_i)^2 \;+\; \underbrace{\frac{\sigma^2}{\tau^2}}_{\lambda}\sum_j w_j^2
+$$
+
+- $\tau$ 越小（先验越相信权重接近 0），$\lambda$ 越大，权重被压得越小；
+- $\sigma$ 越大（数据越吵），$\lambda$ 越大——因为我们更该信先验而不是 noisy 数据。
+
+### 拉普拉斯先验 → L1（稀疏）
+
+设 $w_j \sim \text{Laplace}(0,s)$，其密度 $\propto e^{-|w_j|/s}$：
+
+$$
+-\log p(w) = \frac{1}{s}\sum_j |w_j| + \text{const}
+$$
+
+于是目标里出现 $\lambda \sum_j |w_j|$。L1 在 0 处不可导且「尖」，最优解往往把不重要权重**恰好压成 0**——这就是稀疏性。
+
+```mermaid
+flowchart LR
+    A["参数先验 p(w)"] --> B["高斯: 钟形, 0 附近平滑"]
+    A --> C["拉普拉斯: 尖端在 0, 尾部厚"]
+    B --> D["L2: 权重整体缩小"]
+    C --> E["L1: 部分权重恰好为 0"]
+```
+
+### 代码看差别
+
+真实权重只有第一个维度非零；比较无正则、L2、L1 的结果：
+
+```python
+import torch
+
+torch.manual_seed(0)
+X = torch.randn(200, 3)
+y = X @ torch.tensor([3.0, 0.0, 0.0]) + 0.01 * torch.randn(200)
+
+def train(l1=0.0, weight_decay=0.0, steps=1500, lr=0.1):
+    w = torch.nn.Parameter(torch.zeros(3))
+    opt = torch.optim.SGD([w], lr=lr, weight_decay=weight_decay)
+    for _ in range(steps):
+        loss = ((X @ w - y) ** 2).mean()
+        if l1:
+            loss = loss + l1 * w.abs().sum()
+        opt.zero_grad(); loss.backward(); opt.step()
+    return [round(v, 3) for v in w.detach().tolist()]
+
+print("真值     :", [3.0, 0.0, 0.0])
+print("无正则   :", train())
+print("L2 正则  :", train(weight_decay=1.0))
+print("L1 正则  :", train(l1=0.5))
+```
+
+你会看到：无正则时权重约 `[3.0, 0, 0]`；L2 把第一个权重从 3 压到约 2（等比缩小）；L1 把无关维度压到接近 0。
+
+> [!NOTE]
+> 普通 SGD 下 L1 往往在 0 附近抖动而不是严格等于 0：因为 PyTorch 在 $w=0$ 处取次梯度为 0，数据的微小梯度会把它推离 0。想要**精确稀疏**，用近端梯度（ISTA）：每步更新后执行 `w.copy_(torch.sign(w) * torch.clamp(w.abs() - lr*l1, min=0))`，这就是 L1 的软阈值算子。
+
+> [!NOTE]
+> **点估计 vs 完整贝叶斯**：加正则求的是后验众数（MAP）。完整贝叶斯会保留 $p(w\mid D)$ 这整个分布（拉普拉斯近似、MCMC、变分推断），不确定性本身也变成可用的信息。深度学习里通常只做 MAP，因为完整后验太贵。
+>
+> 另外，PyTorch `AdamW` 的 `weight_decay` 是 **decoupled weight decay**（直接乘衰减因子），与经典「在损失里加 L2 项再用 Adam」并不完全等价；但动机相同：别让权重跑太远。
+
+## 5. 同一视角看交叉熵：接回主线
+
+第 2 章的交叉熵，用完全一样的最大似然逻辑就能推出来。分类任务的模型输出 $p_\theta(y\mid x)$（softmax 后的概率），似然是：
+
+$$
+\mathcal{L}(\theta) = \prod_i p_\theta(y_i \mid x_i)
+$$
+
+取负对数：
+
+$$
+-\log\mathcal{L}(\theta) = -\sum_i \log p_\theta(y_i \mid x_i)
+$$
+
+这正是**交叉熵**。语言模型里每个位置都是一次 $V$ 分类，所以：
+
+$$
+\mathcal{L}_{\text{LM}}(\theta) = -\sum_{t}\log p_\theta(x_t \mid x_{<t})
+$$
+
+也就是第 2 章那条公式。一句话总结：
+
+| 主线里的损失 | 概率假设 | MLE 推导结果 |
+| --- | --- | --- |
+| MSE | 高斯噪声的回归 | 误差平方和 |
+| 交叉熵 | 类别分布的下一个 token | 负对数似然 |
+
+**损失函数 = 你对数据生成过程的假设。** 理解这一点后，「为什么语言模型用交叉熵」和「为什么回归用平方误差」就是同一个答案。
+
+## 6. 常见误解
+
+| 误解 | 澄清 |
+| --- | --- |
+| 「高斯假设总是成立」 | 不一定；中心极限定理给出近似理由，但重尾噪声很常见，此时用 MAE/Huber |
+| 「正则化是防止过拟合的魔法」 | 它是一个先验假设；过拟合只是「数据不足时先验更有价值」的表现 |
+| 「L1 一定比 L2 好」 | L1 稀疏、L2 稳定；要看你相信权重是稀疏的还是密集小值 |
+| 「$\sigma$ 被丢掉说明它不重要」 | 固定 $\sigma$ 时确实是常数；若建模异方差，$\sigma(x)$ 本身也要学习 |
+| 「MAP 就是贝叶斯」 | MAP 只给单点；贝叶斯给分布 |
+
+## 小结
+
+1. 预测值附近的高斯噪声密度，取负对数后自然得到**误差平方和**——最小二乘就是高斯 MLE。
+2. 换噪声分布就换损失：拉普拉斯 → MAE，类别分布 → 交叉熵。
+3. 参数先验进入负对数目标就是正则项：高斯先验 → L2（缩小），拉普拉斯先验 → L1（稀疏），强度由 $\lambda=\sigma^2/\tau^2$ 控制。
+4. 主线里的交叉熵也是 MLE；损失函数始终在编码「我相信数据怎么生成」。
+
+[← 返回专题索引](./index.md) · [返回 01b 前置基础](../01b-prerequisites.md)
