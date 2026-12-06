@@ -6,7 +6,7 @@ tags: [ML, LLM, tutorial]
 
 # 01 · 全景路线图
 
-[← 返回总目录](./readme.md) · [下一章：数学与直觉 →](./02-math-and-intuition.md)
+[← 返回总目录](./readme.md) · [下一章：前置基础 →](./01b-prerequisites.md)
 
 ## 语言模型到底在做什么
 
@@ -116,4 +116,4 @@ pip install torch numpy
 python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 ```
 
-准备好后进入 [02 · 数学与直觉](./02-math-and-intuition.md)。
+没有机器学习基础？先读 [01b · 前置基础](./01b-prerequisites.md)；已有基础则直接进入 [02 · 数学与直觉](./02-math-and-intuition.md)。

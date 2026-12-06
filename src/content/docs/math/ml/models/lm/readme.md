@@ -28,6 +28,7 @@ tags: [ML, LLM, tutorial]
 | 章节 | 主题 | 你会得到的代码 |
 | --- | --- | --- |
 | [01 · 全景路线图](./01-overview.md) | 语言模型是什么、完整训练链路、硬件与工具 | 环境安装命令 |
+| [01b · 前置基础](./01b-prerequisites.md) | **零基础友好**：用线性回归讲清损失 / 梯度下降 / 反向传播 | 线性回归训练 + 最小分类器 |
 | [02 · 数学与直觉](./02-math-and-intuition.md) | 自回归概率、交叉熵、梯度下降、注意力直觉 | 手写 softmax / 交叉熵 / 梯度检查 |
 | [03 · 分词器](./03-tokenization.md) | 字节级 BPE 原理与实现 | `tokenizer.py` |
 | [04 · Transformer 与 GPT](./04-transformer-from-scratch.md) | 注意力 → 多头 → Block → GPT | `model.py` |
@@ -87,7 +88,7 @@ print(torch.__version__, torch.cuda.is_available())
 
 ## 怎么读
 
-1. 先读第 1、2 章建立心智模型，不要急着抄代码。
+1. 没有机器学习基础就先读 [01b · 前置基础](./01b-prerequisites.md)，再读第 1、2 章建立心智模型，不要急着抄代码。
 2. 第 3～6 章必须动手：每个文件都自己敲一遍，跑通 shapes 和 loss 下降。
 3. 第 7～9 章按需选读：想做微调读第 7 章，想理解大模型工程读第 9 章。
 
