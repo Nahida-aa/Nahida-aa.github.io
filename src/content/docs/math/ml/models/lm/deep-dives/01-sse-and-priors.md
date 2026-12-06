@@ -27,7 +27,7 @@ tags: [ML, deep-dive, probability]
 
 > 模型的预测 $\hat y = f_w(x)$ 是「最可能的值」；真实观测 $y$ 不会精确落在它上面，而是带着随机噪声 $\varepsilon$ 散落在附近：
 >
-> 为与视频统一，下文把截距并入 $w$（给 $x$ 补一个常数维度），写作 $f_w(x)=w^\top x$；代码里仍分开写 $w$ 和 $b$。
+> 为与视频统一，全文把截距并入 $w$：给 $x$ 补一个常数维度 1，写作 $f_w(x)=w^\top x$；此时 $w_0$ 就是截距（相当于 $x_0=1$ 时的权重），代码也统一只用一个向量 $w$。
 > $$y = f_w(x) + \varepsilon,\qquad \varepsilon \sim \mathcal{N}(0,\sigma^2)$$
 
 **为什么噪声是高斯？** 因为 $\varepsilon$ 汇总了无数微小、彼此独立的影响：没记录进来的变量、测量误差、市场波动、人的行为……中心极限定理告诉我们，大量独立随机变量**相加**之后，无论各自原本是什么分布，其和都趋近高斯分布（钟形曲线）。这就是「高斯」在这里的来历——它是一个关于「未知因素如何叠加」的假设，不是随便选的漂亮函数。
@@ -94,7 +94,7 @@ $$
 
 ![最大似然：连乘所有数据点的概率](./assets/likelihood-product.webp)
 
-*图 6：好的 $w$ 应该让整份数据的联合概率最大。视频 06:07。*
+*图 6：好的 $w$ 应该让整份数据的联合概率最大；画面同时给出了下一步——对连乘取对数。视频 06:10。*
 
 取负对数（把乘积变求和、数值更稳）：
 
@@ -128,19 +128,19 @@ $$
 ```python
 import torch
 
-x = torch.tensor([1.0, 2.0, 3.0])
+# X 的第一列全为 1，对应偏置项 w0；不再单独设 b
+X = torch.tensor([[1.0, 1.0], [1.0, 2.0], [1.0, 3.0]])
 y = torch.tensor([3.0, 5.0, 7.0])
-w = torch.tensor(0.5, requires_grad=True)
-b = torch.tensor(0.0, requires_grad=True)
+w = torch.tensor([0.0, 0.5], requires_grad=True)   # w[0]=截距，w[1]=斜率
 
 sigma2 = 1.0
-sse = ((w * x + b - y) ** 2).sum()
-nll = 0.5 / sigma2 * sse + len(x) * 0.5 * torch.log(torch.tensor(2 * torch.pi * sigma2))
+sse = ((X @ w - y) ** 2).sum()
+nll = 0.5 / sigma2 * sse + len(y) * 0.5 * torch.log(torch.tensor(2 * torch.pi * sigma2))
 
-g_sse = torch.autograd.grad(sse, [w, b], retain_graph=True)
-g_nll = torch.autograd.grad(nll, [w, b])
-print(g_sse)
-print(g_nll)
+g_sse = torch.autograd.grad(sse, [w], retain_graph=True)
+g_nll = torch.autograd.grad(nll, [w])
+print("SSE 梯度:", g_sse[0])
+print("NLL 梯度:", g_nll[0])
 print("成比例:", all(torch.allclose(a, 2 * sigma2 * c) for a, c in zip(g_sse, g_nll)))
 ```
 
@@ -165,19 +165,19 @@ print("成比例:", all(torch.allclose(a, 2 * sigma2 * c) for a, c in zip(g_sse,
 import torch
 
 x = torch.linspace(0, 1, 10)
+X = torch.stack([torch.ones_like(x), x], dim=1)   # 常数 1 列吸收截距
 y = 2 * x + 1
 y[7] += 20                      # 注入一个异常点
 
 def fit(loss_fn, steps=3000, lr=0.05):
-    w = torch.tensor(0.0, requires_grad=True)
-    b = torch.tensor(0.0, requires_grad=True)
-    opt = torch.optim.SGD([w, b], lr=lr)
+    w = torch.tensor([0.0, 0.0], requires_grad=True)  # [截距, 斜率]
+    opt = torch.optim.SGD([w], lr=lr)
     for _ in range(steps):
-        loss = loss_fn(w * x + b)
+        loss = loss_fn(X @ w)
         opt.zero_grad(); loss.backward(); opt.step()
-    return round(w.item(), 2), round(b.item(), 2)
+    return [round(v, 2) for v in w.detach().tolist()]
 
-print("真值           :", 2.0, 1.0)
+print("真值 [截距, 斜率]:", [1.0, 2.0])
 print("MSE(高斯假设) :", fit(lambda p: ((p - y) ** 2).mean()))
 print("MAE(拉普拉斯) :", fit(lambda p: (p - y).abs().mean()))
 ```
@@ -274,7 +274,7 @@ $$
 
 ![从拉普拉斯先验推导 L1 目标](./assets/l1-derivation.webp)
 
-*图 15：先验项取对数后变成 $-\frac{1}{b}\sum_k |w_k|$，与数据项合并、去掉公共常数，得到 $\lambda=\sigma^2/b$ 的 L1 目标。视频 15:46。*
+*图 15：先验项取对数后变成 $-\frac{1}{s}\sum_k |w_k|$（视频里把这个尺度参数记作 $b$），与数据项合并、去掉公共常数，得到 $\lambda=\sigma^2/s$ 的 L1 目标。视频 15:46。*
 
 ![高斯先验的稠密权重 vs 拉普拉斯先验的稀疏权重](./assets/sparse-vs-dense.webp)
 
